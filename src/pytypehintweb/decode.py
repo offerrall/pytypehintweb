@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from pytypehint import Field, List, Shape, Signature, Str, Struct, Tuple
+from pytypehint import Field, FileHint, List, Shape, Signature, Str, Struct, Tuple
 
 # Reserved keys of the discriminated transport, mirrored from the core. A field
 # can never carry them: field names must be identifiers, and neither is.
@@ -9,10 +9,13 @@ _TYPE = "$type"
 _VALUE = "$value"
 
 _Resolver = Callable[[str], str]
+_Check = Callable[[str, FileHint], None]
+_Visit = Callable[[str, FileHint], str]
 
 
 def decode(schema: Signature | Struct, data: Any, *,
-           file_resolver: _Resolver | None = None) -> Any:
+           file_resolver: _Resolver | None = None,
+           file_check: _Check | None = None) -> Any:
     # Prepare a JSON-parsed transport object for schema.build().
     #
     # The answer is a dict for the transport this is written for, but the return
@@ -34,13 +37,23 @@ def decode(schema: Signature | Struct, data: Any, *,
     # tree and its return value continues down the pipeline, so a host can map
     # a reference to a path or an object-store key without decode knowing what
     # storage means. An exception it raises propagates unchanged.
+    #
+    # file_check, when given, is called first, with the reference and the
+    # FileHint of its node: the size bounds are declared in the schema, but only
+    # the host has the file to weigh. It refuses by raising.
     fields = _fields_of(schema)
     decoded = schema.decode(data)
 
-    if file_resolver is None:
+    if file_resolver is None and file_check is None:
         return decoded
 
-    return _resolve_fields(fields, decoded, file_resolver)
+    def visit(reference: str, hint: FileHint) -> str:
+        if file_check is not None:
+            file_check(reference, hint)
+
+        return reference if file_resolver is None else file_resolver(reference)
+
+    return _resolve_fields(fields, decoded, visit)
 
 
 def _fields_of(schema: Any) -> tuple[Field, ...]:
@@ -56,7 +69,7 @@ def _fields_of(schema: Any) -> tuple[Field, ...]:
 
 
 def _resolve_fields(fields: tuple[Field, ...], data: Any,
-                    resolver: _Resolver) -> Any:
+                    visit: _Visit) -> Any:
     if type(data) is not dict:
         # Not the shape the walk descends; build() reports the mismatch.
         return data
@@ -68,17 +81,13 @@ def _resolve_fields(fields: tuple[Field, ...], data: Any,
         # An unknown key travels intact, and only a string can name a field.
         field = known.get(key) if type(key) is str else None
         result[key] = (value if field is None
-                       else _resolve(field.shape, value, resolver))
+                       else _resolve(field.shape, value, visit))
 
     return result
 
 
-def _is_file(shape: Shape) -> bool:
-    return type(shape) is Str and shape.file_hint is not None
-
-
 def _resolve(shapes: tuple[Shape, ...], value: Any,
-             resolver: _Resolver) -> Any:
+             visit: _Visit) -> Any:
     # A None is a value, not a path to descend, so nothing below it — the file
     # resolver included — ever sees it. A field the transport omits entirely is
     # never reached at all: it takes its default.
@@ -89,8 +98,8 @@ def _resolve(shapes: tuple[Shape, ...], value: Any,
         # shapes assembled by hand rather than a case the compiler can produce.
         strings = [s for s in shapes if type(s) is Str]
 
-        if len(strings) == 1 and _is_file(strings[0]):
-            return resolver(value)
+        if len(strings) == 1 and strings[0].file_hint is not None:
+            return visit(value, strings[0].file_hint)
 
         return value
 
@@ -101,7 +110,7 @@ def _resolve(shapes: tuple[Shape, ...], value: Any,
         # lists shares one Python type, so the core keeps its wrapper and the
         # branch below names which List this is.
         if len(lists) == 1:
-            return [_resolve(lists[0].item, item, resolver) for item in value]
+            return [_resolve(lists[0].item, item, visit) for item in value]
 
         return value
 
@@ -114,13 +123,13 @@ def _resolve(shapes: tuple[Shape, ...], value: Any,
         # back out a tuple, so build() still gets the exact type.
         if len(tuples) == 1:
             return tuple(
-                _resolve(_tuple_slot(tuples[0], index), item, resolver)
+                _resolve(_tuple_slot(tuples[0], index), item, visit)
                 for index, item in enumerate(value))
 
         return value
 
     if type(value) is dict:
-        return _resolve_dict(shapes, value, resolver)
+        return _resolve_dict(shapes, value, visit)
 
     return value
 
@@ -168,7 +177,7 @@ def _kept_branch(shapes: tuple[Shape, ...], discriminator: Any) -> Shape | None:
 
 
 def _resolve_dict(shapes: tuple[Shape, ...], value: dict[str, Any],
-                  resolver: _Resolver) -> Any:
+                  visit: _Visit) -> Any:
     # decode() has already run, so a wrapper still standing is one the core
     # kept, and its payload is data like any other. A dict that merely resembles
     # a wrapper — on a path that never travels wrapped, or naming a branch that
@@ -181,7 +190,7 @@ def _resolve_dict(shapes: tuple[Shape, ...], value: dict[str, Any],
             return value
 
         return {_TYPE: value[_TYPE],
-                _VALUE: _resolve((branch,), value[_VALUE], resolver)}
+                _VALUE: _resolve((branch,), value[_VALUE], visit)}
 
     structs = [s for s in shapes if type(s) is Struct]
 
@@ -192,6 +201,6 @@ def _resolve_dict(shapes: tuple[Shape, ...], value: dict[str, Any],
         structs = [s for s in structs if s.cls.__name__ == value.get(_TYPE)]
 
     if len(structs) == 1:
-        return _resolve_fields(structs[0].fields, value, resolver)
+        return _resolve_fields(structs[0].fields, value, visit)
 
     return value

@@ -797,12 +797,12 @@ bytes, and they are **per file**, never a combined total. They belong to the
 node, so they arrive wherever a file node arrives — inside a list, a union branch
 or a nested struct alike.
 
-The browser is the only place they are ever applied: a local `File` carries a
+In this layer only the browser applies them: a local `File` carries a
 `.size`, so the widget refuses one that already breaks a bound before any upload
 happens. A reference the host plants carries no bytes at all, so nothing weighs
 it — not the widget, and not the core, which never opens a value. A bound that
 has to hold no matter what reaches the endpoint is the host's to enforce beside
-its storage; a hand-written HTTP call skips everything in this document.
+its storage, with `decode(..., file_check=...)`; a hand-written HTTP call skips everything in this document.
 
 ```json
 {

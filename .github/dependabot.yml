@@ -2,8 +2,8 @@ version: 2
 
 updates:
   # Keep the GitHub Actions used by the CI and Publish workflows up to date.
-  # No pip ecosystem: the only runtime dependency is pinned deliberately
-  # (pytypehint>=1.0.0) and the dev extras are managed through pyproject.
+  # No pip ecosystem: the only runtime dependency is a range
+  # (pytypehint>=1.3,<2) and the dev extras are managed through pyproject.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

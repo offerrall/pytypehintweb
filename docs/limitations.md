@@ -275,8 +275,8 @@ describe. What is *limited* here:
   else renders like any other and travels back intact.
 - `FileHint(min_size=...)` / `max_size=...` travel, but only a **local pick** can
   be weighed against them, because only a local `File` carries a `.size`. A
-  reference carries no bytes, so a form can show one that breaks a bound and
-  nothing downstream will object. A bound larger than a safe JavaScript integer
+  reference carries no bytes, so a form can show one that breaks a bound; only a
+  host that passes `decode()` a `file_check` will object. A bound larger than a safe JavaScript integer
   is refused rather than rounded.
 
 **A reference is not a path, and nothing between the browser and the core can
@@ -295,8 +295,9 @@ cycle owns that decision. The full cycle is in
 `maxSize`, and the widget weighs a chosen `File` against them so the bytes never
 move when the answer is already no. That is also where they stop: a reference
 names a file the browser never saw, so it is not weighed, and neither is a
-default. There is no second opinion further down — a byte bound that has to hold
-authoritatively belongs beside the storage that holds the bytes.
+default. A byte bound that has to hold authoritatively belongs beside the
+storage that holds the bytes: `decode(..., file_check=...)` is where the host
+weighs each reference against its `FileHint`.
 
 ## Static data only
 

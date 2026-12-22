@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.0 - 2026-12-22
+
+### Added
+
+- `decode(..., file_check=...)`: called at every file node, before
+  `file_resolver`, with the reference and its `FileHint`. It lets the host that
+  has the file enforce `min_size` and `max_size`. It is optional, and without it
+  `decode()` does what it did.
+
+### Changed
+
+- `pytypehint` is accepted from 1.3 up to, not including, 2.0, instead of one
+  exact version, so this library installs next to others that use it.
+
 ## 1.5.0 - 2026-11-25
 
 ### Changed

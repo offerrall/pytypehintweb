@@ -219,13 +219,12 @@ The byte bounds are **per file**, never a combined total: three 4 MB files under
 a 5 MB `max_size` are three valid files. Counting them is `minFiles` / `maxFiles`,
 a separate question.
 
-They are a **declaration**, and the browser is the only place that can act on
-it. A local `File` carries a `.size`, so the widget refuses one that already
-breaks a bound before any upload happens — failing before the bytes move. A
-reference carries no bytes at all, so nothing weighs it: not the widget, which
-has no size to read, and not the core, which never opens anything. **A byte
-bound you need to be authoritative belongs beside the storage that holds the
-bytes**, in the host's own upload endpoint or resolver. The only bound that has
+They are a **declaration**. A local `File` carries a `.size`, so the widget
+refuses one that already breaks a bound before any upload happens — failing
+before the bytes move. A reference carries no bytes at all, so neither the
+widget nor the core can weigh it. **A byte bound you need to be authoritative
+belongs beside the storage that holds the bytes**: give `decode()` a
+[`file_check`](#file_check), which receives each reference with its `FileHint`. The only bound that has
 to be a safe JavaScript integer is the one written into the plan; `plan_of()`
 refuses a larger one rather than rounding it.
 
@@ -710,7 +709,7 @@ accepts the value at all.
 ## `decode()`
 
 ```python
-decode(schema, data, *, file_resolver=None) -> Any
+decode(schema, data, *, file_resolver=None, file_check=None) -> Any
 ```
 
 The answer is a dict for the transport `decode()` is written for. The annotation
@@ -941,6 +940,26 @@ An exception the resolver raises **propagates unchanged** — `decode()` neither
 wraps it nor invents an error of its own. It is the one way `decode()` raises on
 a value rather than leaving it for `build()`, and only because the host asked for
 it.
+
+### `file_check`
+
+`file_check` is how a host enforces what a `FileHint` declares and text cannot
+settle, its byte bounds:
+
+```python
+def check_size(reference: str, hint: FileHint) -> None:
+    size = (uploads_dir / reference).stat().st_size
+
+    if hint.max_size is not None and size > hint.max_size:
+        raise ValueError(f"{size} bytes is over the limit")
+
+
+values = decode(signature, data, file_resolver=resolve_file, file_check=check_size)
+```
+
+It is `Callable[[str, FileHint], None]`, keyword-only and optional. It is called
+at the same nodes as `file_resolver` and before it, with the reference as it
+arrived. It refuses by raising, and the exception propagates unchanged.
 
 func-to-web is one such host: it resolves references against its uploads directory
 so the function it calls receives a plain path. Nothing about `decode()` requires

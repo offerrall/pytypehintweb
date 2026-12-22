@@ -536,6 +536,46 @@ def test_the_resolver_receives_the_reference_byte_identical():
     assert schema.build(prepared) == {"value": stored}
 
 
+def test_the_check_gets_each_reference_with_the_hint_of_its_node():
+    small = FileHint(max_size=10)
+    large = FileHint(max_size=99)
+
+    def f(one: Annotated[str, small],
+          many: list[Annotated[str, large]],
+          maybe: Annotated[str, small] | None,
+          plain: str) -> None: ...
+
+    schema = signature_of(f)
+    data = {"one": "a", "many": ["b", "c"], "maybe": None, "plain": "d"}
+    calls = []
+
+    def resolve(reference):
+        calls.append(reference)
+        return f"/srv/{reference}"
+
+    prepared = decode(schema, data, file_resolver=resolve,
+                      file_check=lambda *seen: calls.append(seen))
+
+    # Each check comes before the resolver sees that same reference.
+    assert calls == [("a", small), "a", ("b", large), "b", ("c", large), "c"]
+    assert prepared["many"] == ["/srv/b", "/srv/c"]
+
+
+def test_a_check_alone_leaves_the_references_and_refuses_by_raising():
+    def f(value: Annotated[str, FileHint(max_size=10)]) -> None: ...
+
+    schema = signature_of(f)
+
+    def refuse(reference, hint):
+        raise ValueError(f"{reference} is over {hint.max_size}")
+
+    assert decode(schema, {"value": "a"},
+                  file_check=lambda *_: None) == {"value": "a"}
+
+    with pytest.raises(ValueError, match="a is over 10"):
+        decode(schema, {"value": "a"}, file_check=refuse)
+
+
 def test_a_resolver_that_refuses_a_reference_raises_through_decode():
     # How a host says no now that the core has stopped saying it. decode() does
     # not catch: the host's own exception — unknown, expired, not yours — reaches
