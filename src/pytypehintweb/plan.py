@@ -1,10 +1,10 @@
 import re
 from dataclasses import dataclass, fields as dataclass_fields, is_dataclass
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from types import FunctionType
 
 from pytypehint import (
-    MISSING, Bool, Date, EnumShape, Float, Int, List, NoneShape, Signature,
+    MISSING, Bool, Date, DateTime, EnumShape, Float, Int, List, NoneShape, Signature,
     Str, Struct, Time, Tuple, signature_of, struct_of,
 )
 
@@ -424,7 +424,7 @@ def _transport_group(shape):
     if shape.pytype in (int, float):
         return _JSON_NUMBER
 
-    if shape.pytype in (str, date, time):
+    if shape.pytype in (str, date, datetime, time):
         return _JSON_STRING
 
     # A tuple travels as a JSON array, the same as a list, so it joins the list
@@ -990,6 +990,13 @@ def _shape_node(shape, config, path: str) -> dict:
     if type(shape) is Float:
         return _float_node(shape, config, path)
 
+    if type(shape) is DateTime:
+        # A datetime-local input would discard offsets and fractional precision.
+        node = _str_node(Str(), config, path)
+        node["options"].update(placeholder="2026-01-31T12:30:00+01:00",
+                               minLength=19, maxLength=32)
+        return node
+
     if type(shape) is Date:
         return _date_node(shape, config, path)
 
@@ -1180,7 +1187,7 @@ def _plain_value(shape, value, path: str):
 
     # The plan is JSON, so a date/time default travels as canonical ISO text and
     # an enum member as its name — the transport their choices already take.
-    if type(shape) is Date or type(shape) is Time:
+    if type(shape) in (Date, DateTime, Time):
         return value.isoformat()
 
     if type(shape) is EnumShape:

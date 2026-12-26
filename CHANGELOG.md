@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+- Support PyTypeHint 1.4 datetime values, including defaults and union discriminators. The ISO text control preserves microseconds and numeric offsets.
+
 ## 1.6.0 - 2026-12-22
 
 ### Added

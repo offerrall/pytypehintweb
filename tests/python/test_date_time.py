@@ -220,3 +220,25 @@ def test_a_picked_whole_minute_time_survives_the_round_trip(node, tmp_path):
 
     assert built == {"value": time(9, 0)}
     assert type(built["value"]) is time
+
+
+def test_iso_timestamp_and_string_keep_their_types():
+    from datetime import datetime
+    from pytypehint import signature_of
+    from pytypehintweb import decode, plan_of
+
+    sample = "2026-05-04T03:02:01.123456-03:30"
+    stamp = datetime.fromisoformat(sample)
+
+    def visit(at: datetime = stamp, tag: datetime | str = stamp):
+        pass
+
+    schema = signature_of(visit)
+    at, tag = plan_of(schema)["fields"]
+    assert at["default"] == sample
+    assert at["node"]["kind"] == "str"
+    assert tag["default"] == {"branch": 0, "value": sample}
+    assert tag["node"]["branches"][0]["mode"] == "wrapped"
+    for kind, expected in (("str", sample), ("datetime", stamp)):
+        wire = {"at": sample, "tag": {"$type": kind, "$value": sample}}
+        assert schema.build(decode(schema, wire)) == {"at": stamp, "tag": expected}

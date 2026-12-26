@@ -1089,3 +1089,10 @@ integers, unportable patterns, ambiguous transport identifiers, empty nested
 objects, unreachable or unbounded sliders, converted defaults the browser could
 not accept, and an invalid `WebConfig`. See
 [limitations](limitations.md) for the full list.
+
+## Datetimes
+
+Use a Python `datetime` for timestamps. A text input preserves ISO timestamps
+such as `2026-01-31T12:30:00.123456+01:00` without browser timezone conversion.
+Seconds are required. The numeric offset is optional. The server validates
+the calendar date, wall time and offset through PyTypeHint.
