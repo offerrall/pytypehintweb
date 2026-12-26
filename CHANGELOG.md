@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.7.0
+## 1.7.1 - 2026-12-26
+
+- Date the 1.7.0 changelog entry and simplify the documentation menu.
+
+## 1.7.0 - 2026-12-26
 
 - Support PyTypeHint 1.4 datetime values, including defaults and union discriminators. The ISO text control preserves microseconds and numeric offsets.
 

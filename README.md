@@ -41,7 +41,4 @@ The full documentation is at https://offerrall.github.io/pytypehintweb/.
 - [JavaScript API](https://offerrall.github.io/pytypehintweb/javascript/): `compileForm()`, widgets, reading, accessibility, styling and themes.
 - [Architecture](https://offerrall.github.io/pytypehintweb/architecture/): the layers and which layer owns each rule.
 - [Limitations](https://offerrall.github.io/pytypehintweb/limitations/): what a plan cannot represent and why.
-
-### Maintaining
-
 - [Testing](https://offerrall.github.io/pytypehintweb/testing/): how to run the suites, what they guarantee, and CI and release.
