@@ -472,3 +472,9 @@ test("semantics are checked inside nested compact nodes", () => {
         },
     }), "plan.fields[0].node.item.fields[0].node.options.min: must not exceed max");
 });
+
+test("masked multiline controls reject populated defaults", () => {
+    const node = {kind: "str", options: {password: true, rows: 4}};
+    checkPlan(planWith(node, {hasDefault: true, default: ""}));
+    rejects(planWith(node, {hasDefault: true, default: "example"}), "password cannot have a non-empty default");
+});

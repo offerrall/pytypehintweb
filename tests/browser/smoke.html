@@ -42,6 +42,19 @@ function check(name, cond) {
 function threw(fn) { try { fn(); return false; } catch { return true; } }
 
 try {
+    const secrets = compileForm(expandPlan({
+        kind: "form", name: "private",
+        fields: [{name: "key", label: "Key", node: {kind: "str", options: {password: true, rows: 4}}}],
+    }));
+    const key = secrets.fields[0].widget.el.querySelector("textarea");
+    document.getElementById("host").append(secrets.fields[0].widget.el);
+    check("multiline masking", getComputedStyle(key).webkitTextSecurity === "disc");
+    check("password spelling disabled", !key.spellcheck && key.autocomplete === "off");
+    key.value = "sample\nkey\n";
+    key.dispatchEvent(new Event("input"));
+    check("password line breaks", secrets.read().key === key.value);
+    secrets.fields[0].widget.el.remove();
+
     const plan = expandPlan({
         kind: "form", name: "smoke",
         fields: [

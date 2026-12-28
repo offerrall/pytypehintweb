@@ -170,8 +170,14 @@ A `Str` shape maps to a `str` node. The metadata that reaches the plan:
 `minLength` and `maxLength` count Unicode code points, matching Python's
 `len(str)`. The browser measures the same way.
 
-`Rows`, `IsPassword` and `Choices` ask for three different controls. Any two
-of them together raise `TypeError` rather than letting the adapter pick one.
+`IsPassword()` uses a password input. Add `Rows(5)` for a masked textarea
+that keeps line breaks. It requires browser support for
+`-webkit-text-security: disc`. The control refuses to open without support.
+Masking is visual. The application still receives the text and must keep it
+out of logs, URLs and responses. A password default can only be empty or
+absent, including inside other defaults. Optional fields can default to None.
+
+`Choices` cannot be combined with `Rows` or `IsPassword`.
 `Placeholder` is likewise rejected next to `Choices`: a closed select has no
 empty prompt, so there is nothing for the placeholder to fill.
 

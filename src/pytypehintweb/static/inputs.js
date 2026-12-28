@@ -855,10 +855,6 @@ export class StrWidget extends InputWidget {
         this.maxMessage = maxMessage;
         this.regexp = null;
 
-        if (rows !== null && password) {
-            throw new TypeError("StrWidget cannot be a textarea and a password at once");
-        }
-
         if (rows !== null && (!Number.isSafeInteger(rows) || rows <= 0)) {
             throw new TypeError("StrWidget rows must be a positive safe integer");
         }
@@ -887,11 +883,24 @@ export class StrWidget extends InputWidget {
             title: pattern === null ? null : patternMessage,
             placeholder,
         });
+        if (password) {
+            this.input.autocomplete = "off";
+            this.input.spellcheck = false;
+            this.input.setAttribute("autocorrect", "off");
+            this.input.setAttribute("autocapitalize", "none");
+            this.input.setAttribute("data-pth-password", "");
+            if (rows !== null) {
+                if (!globalThis.CSS?.supports("-webkit-text-security", "disc")) {
+                    throw new TypeError("This browser cannot mask multiline secrets");
+                }
+                this.input.style.webkitTextSecurity = "disc";
+            }
+        }
         this.input.value = value;
 
         this.picker = null;
 
-        if (rows === null && pattern === COLOR_PATTERN) {
+        if (!password && rows === null && pattern === COLOR_PATTERN) {
             this.picker = document.createElement("input");
             this.picker.type = "color";
             this.picker.className = "pth-str-picker";

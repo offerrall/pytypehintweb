@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 - 2026-12-28
+
+- Combine IsPassword and Rows for multiline secrets in browsers that support masking. Reject non-empty password defaults in Python and JavaScript, including nested defaults.
+
 ## 1.7.1 - 2026-12-26
 
 - Date the 1.7.0 changelog entry and simplify the documentation menu.

@@ -237,7 +237,7 @@ below the widgets.
 - `Extra` is not interpreted, including on an enum. An enum shows its raw member
   names, and the `enum` node's `labels` slot is always `null`.
 - Metadata combinations that ask for different controls are rejected rather
-  than resolved by the adapter: `Rows`, `IsPassword` and `Choices` on a
+  than resolved by the adapter: `Choices` with `Rows` or `IsPassword` on a
   string, and `Choices` with `Slider`, `Choices` with `Placeholder`, or
   `Slider` with `Placeholder` on an integer.
 - Branches that share a transport type *and* an option id are rejected,

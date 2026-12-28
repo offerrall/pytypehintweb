@@ -675,9 +675,6 @@ def _str_node(shape, config, path: str) -> dict:
     if choices is not None and rows is not None:
         _incompatible(path, "Str", "Choices", "Rows")
 
-    if rows is not None and password:
-        _incompatible(path, "Str", "Rows", "IsPassword")
-
     if rows is not None:
         _safe_int(rows, path, "Str.rows")
 
@@ -1152,6 +1149,9 @@ def _branch_index(shapes, value, path: str) -> int:
 
 
 def _plain_value(shape, value, path: str):
+    if type(shape) is Str and shape.is_password is not None and value != "":
+        raise _error(path, "IsPassword cannot have a non-empty default")
+
     # A file default is an existing reference the host declares, exactly what
     # FileWidget.setValue() takes: a string the browser shows as the current
     # file and transports back untouched. It carries no bytes, starts no upload

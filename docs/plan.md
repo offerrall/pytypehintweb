@@ -432,8 +432,9 @@ Invariants:
 
 - `minLength` and `maxLength` are non-negative safe integers, or `null`.
 - `minLength` must not exceed `maxLength`.
-- `rows`, `password` and `choices` ask for different controls and never
-  appear together.
+- `choices` excludes `rows` and `password`.
+- `password` with `rows` creates a masked textarea. Non-empty password
+  defaults are rejected at every depth.
 - `choices` must be a non-empty array of unique strings that satisfy
   `minLength`, `maxLength` and `pattern`.
 - `rows` must be a positive safe integer.

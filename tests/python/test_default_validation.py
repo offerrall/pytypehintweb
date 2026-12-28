@@ -98,3 +98,22 @@ def test_a_default_between_the_last_step_and_the_maximum_is_rejected():
 
     with pytest.raises(TypeError, match="not on the grid"):
         plan_of(example)
+
+
+def test_multiline_password_and_nested_password_defaults():
+    from pytypehint import IsPassword, Rows
+    secret = Annotated[str, IsPassword(), Rows(4)]
+
+    @dataclass
+    class Login:
+        key: secret = ""
+
+    options = plan_of(Login)["fields"][0]["node"]["options"]
+    assert options["password"] and options["rows"] == 4
+
+    def save(logins: list[Login] = [Login("private-example")]):
+        pass
+
+    with pytest.raises(TypeError, match="IsPassword") as error:
+        plan_of(save)
+    assert "private-example" not in str(error.value)

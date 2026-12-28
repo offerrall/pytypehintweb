@@ -146,6 +146,10 @@ function checkStrLimits(options, regexp, value, path) {
 
 
 function checkStrDefault(options, value, path) {
+    if (options.password && value !== "") {
+        fail(path, "password cannot have a non-empty default");
+    }
+
     const regexp = options.pattern === null
         ? null
         : compilePattern(options.pattern, path);
@@ -284,10 +288,6 @@ function checkStrNode(node, path) {
     if (options.choices !== null && options.placeholder !== null) {
         fail(`${path}.options`,
              "choices and placeholder ask for different controls");
-    }
-
-    if (options.rows !== null && options.password) {
-        fail(`${path}.options`, "rows and password ask for different controls");
     }
 
     const regexp = options.pattern === null
